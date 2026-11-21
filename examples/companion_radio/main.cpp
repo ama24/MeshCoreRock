@@ -142,7 +142,8 @@ void setup() {
 
 #ifdef DISPLAY_CLASS
   DisplayDriver* disp = NULL;
-  if (display.begin()) {
+  bool disp_at_boot = display.begin();
+  if (disp_at_boot) {
     disp = &display;
     disp->startFrame();
   #ifdef ST7789
@@ -151,6 +152,9 @@ void setup() {
     disp->drawTextCentered(disp->width() / 2, 28, "Loading...");
     disp->endFrame();
   }
+  #ifdef DISPLAY_HOTPLUG
+  disp = &display;   // hot-plug driver: the UI always owns it and only draws while a panel is attached
+  #endif
 #endif
 
   if (!radio_init()) { halt(); }
@@ -188,7 +192,7 @@ void setup() {
 #ifdef BLE_PIN_CODE // 123456 by default
   if (the_mesh.getNodePrefs()->ble_pin == 0) {
 #ifdef DISPLAY_CLASS
-    if (disp != NULL && BLE_PIN_CODE == 123456) {
+    if (disp_at_boot && BLE_PIN_CODE == 123456) {   // random PIN only if a screen can show it
       StdRNG rng;
       the_mesh.setBLEPin(rng.nextInt(100000, 999999)); // random pin each session
     } else {

@@ -255,6 +255,10 @@ public :
         }
     }
 
+    // Read-only view of the observation counters, e.g. to detect a hot-plugged receiver.
+    bool hasSeenNmea() const { return _nmea_seen; }
+    unsigned long getLastNmeaMillis() const { return _last_nmea_ms; }
+
     void formatDiagnostics(char* out, size_t out_size) override {
         if (out_size == 0) return;
 

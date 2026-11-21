@@ -1,6 +1,9 @@
 #include "UITask.h"
 #include <Arduino.h>
 #include <helpers/CommonCLI.h>
+#ifdef UI_BOARD_STATUS_PAGE
+  #include "target.h"   // renderBoardStatusPage()
+#endif
 
 #ifndef USER_BTN_PRESSED
 #define USER_BTN_PRESSED LOW
@@ -73,6 +76,12 @@ void UITask::renderCurrScreen() {
     _display->setCursor((_display->width() - typeWidth) / 2, 48);
     _display->print(node_type);
   } else {  // home screen
+#ifdef UI_BOARD_STATUS_PAGE
+    if (_page == 1) {   // board-specific status page, provided by the variant
+      renderBoardStatusPage(*_display);
+      return;
+    }
+#endif
     // node name
     _display->setCursor(0, 0);
     _display->setTextSize(1);
@@ -92,13 +101,27 @@ void UITask::renderCurrScreen() {
 }
 
 void UITask::loop() {
+  if (_display->consumeAttachEvent()) {   // a hot-plugged panel was just connected: wake it up
+    _display->turnOn();
+    _auto_off = millis() + AUTO_OFF_MILLIS;
+    _next_refresh = 0;
+#ifdef UI_BOARD_STATUS_PAGE
+    _page = 1;   // show the board status first
+#endif
+  }
+
 #ifdef PIN_USER_BTN
   if (millis() >= _next_read) {
     int btnState = digitalRead(PIN_USER_BTN);
     if (btnState != _prevBtnState) {
       if (btnState == USER_BTN_PRESSED) {  // pressed?
         if (_display->isOn()) {
+#ifdef UI_BOARD_STATUS_PAGE
+          _page = (_page + 1) % 2;   // switch between the home page and the board status page
+          _next_refresh = 0;
+#else
           // TODO: any action ?
+#endif
         } else {
           _display->turnOn();
         }

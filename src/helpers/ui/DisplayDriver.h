@@ -24,6 +24,9 @@ public:
   virtual bool isOn() = 0;
   virtual bool isEink() { return false; } // default to non-eink, override in eink drivers
   virtual void forceFullRefresh() {} // next refresh will be full for eink
+  // hot-plug panels: returns true once after a panel was (re)attached and re-initialised, so the UI
+  // can wake it. Fixed displays never report an attach event.
+  virtual bool consumeAttachEvent() { return false; }
   virtual void turnOn() = 0;
   virtual void turnOff() = 0;
   virtual void clear() = 0;

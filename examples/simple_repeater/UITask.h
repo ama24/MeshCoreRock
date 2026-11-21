@@ -12,6 +12,9 @@ class UITask {
   char _version_info[32];
   unsigned long _powering_off_at = 0;
   unsigned long _started_at = 0;
+#ifdef UI_BOARD_STATUS_PAGE
+  uint8_t _page = 0;   // 0 = radio page, 1 = board status page (renderBoardStatusPage)
+#endif
 
   void renderCurrScreen();
 public:

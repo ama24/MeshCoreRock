@@ -92,6 +92,12 @@ void UITask::renderCurrScreen() {
     _display->setCursor((_display->width() - poffWidth) / 2, 48);
     _display->drawTextCentered(_display->width()/2, 48, poweroff_string);
   } else {
+#ifdef UI_BOARD_STATUS_PAGE
+    if (_page == 1) {   // board-specific status page, provided by the variant
+      renderBoardStatusPage(*_display);
+      return;
+    }
+#endif
     _display->setCursor(0, 0);
     _display->setTextSize(1);
     _display->setColor(UIColor::primary_txt);
@@ -110,11 +116,25 @@ void UITask::renderCurrScreen() {
 }
 
 void UITask::loop() {
+  if (_display->consumeAttachEvent()) {   // a hot-plugged panel was just connected: wake it up
+    _display->turnOn();
+    _auto_off = millis() + AUTO_OFF_MILLIS;
+    _next_refresh = 0;
+#ifdef UI_BOARD_STATUS_PAGE
+    _page = 1;   // show the board status first
+#endif
+  }
+
 #if defined(PIN_USER_BTN) && defined(DISPLAY_CLASS)
   int ev = user_btn.check();
   if (ev == BUTTON_EVENT_CLICK) {
     if (_display->isOn()) {
+#ifdef UI_BOARD_STATUS_PAGE
+      _page = (_page + 1) % 2;   // switch between the radio page and the board status page
+      _next_refresh = 0;
+#else
       // TODO: any action ?
+#endif
     } else {
       _display->turnOn();
     }

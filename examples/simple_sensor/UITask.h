@@ -9,6 +9,9 @@ class UITask {
   int _prevBtnState;
   NodePrefs* _node_prefs;
   char _version_info[32];
+#ifdef UI_BOARD_STATUS_PAGE
+  uint8_t _page = 0;   // 0 = home page, 1 = board status page (renderBoardStatusPage)
+#endif
 
   void renderCurrScreen();
 public:

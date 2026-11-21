@@ -1020,6 +1020,10 @@ void UITask::loop() {
 
   if (curr) curr->poll();
 
+  if (_display != NULL && _display->consumeAttachEvent()) {   // a hot-plugged panel was just connected
+    checkDisplayOn(0);   // turn it on, extend the auto-off timer and redraw
+  }
+
   if (_display != NULL && _display->isOn()) {
     if (millis() >= _next_refresh && curr) {
       _display->startFrame();
