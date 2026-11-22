@@ -15,7 +15,7 @@ VolatileRTCClock fallback_clock;
 AutoDiscoverRTCClock rtc_clock(fallback_clock);
 
 MicroNMEALocationProvider nmea(Serial1, &rtc_clock);
-RockSensorManager sensors(nmea, board.power());
+RockSensorManager sensors(nmea, board.power(), board.aht());
 
 #ifdef DISPLAY_CLASS
   DISPLAY_CLASS display;
@@ -58,7 +58,12 @@ void renderBoardStatusPage(DisplayDriver& d) {
   d.setCursor(0, 11);
   d.print(line);
 
-  switch (sensors.getGpsState()) {
+  // With an AHT sensor fitted, this line alternates every 3 s: GPS state / air temperature.
+  float air_t, air_rh;
+  bool show_air = board.aht().read(air_t, air_rh) && ((millis() / 3000) & 1);
+  if (show_air) {
+    snprintf(line, sizeof(line), "AIR %.1fC  %.0f%%RH", air_t, air_rh);
+  } else switch (sensors.getGpsState()) {
     case RockSensorManager::GPS_OFF:
       strcpy(line, "GPS off");
       break;

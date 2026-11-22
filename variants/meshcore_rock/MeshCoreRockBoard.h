@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <helpers/NRF52Board.h>
 #include "RockPowerMonitor.h"
+#include "RockAHT.h"
 
 // mV per ADC count: 12-bit, internal 0.6 V reference with gain 1/6 (3.6 V full scale),
 // times the divider ratio (1 MOhm / 1 MOhm = 2). Refined at boot against the battery INA226.
@@ -31,6 +32,7 @@
 
 class MeshCoreRockBoard : public NRF52Board {
   RockPowerMonitor _power;
+  RockAHT  _aht;                                   // optional AHT10/AHT20 on the main I2C bus
   float    _adc_mult_user = 0.0f;                  // 'set adc.multiplier' (0 = automatic)
   float    _adc_mult_auto = ROCK_VBAT_MULTIPLIER;  // nominal divider value, calibrated at boot
   volatile bool _tx_active = false;
@@ -77,6 +79,7 @@ public:
   void powerOff() override;
 
   RockPowerMonitor& power() { return _power; }
+  RockAHT& aht() { return _aht; }
   uint32_t getUptimeSecs() const { return (uint32_t)(_uptime_ms / 1000ULL); }
   uint32_t getLowVoltageCountdownSecs() const;   // 0 when no low-voltage shutdown is pending
 };

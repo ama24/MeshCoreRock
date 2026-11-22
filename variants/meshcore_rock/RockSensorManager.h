@@ -3,14 +3,19 @@
 #include <helpers/sensors/EnvironmentSensorManager.h>
 #include <helpers/sensors/MicroNMEALocationProvider.h>
 #include "RockPowerMonitor.h"
+#include "RockAHT.h"
 
 // Telemetry layout: channel 1 = battery (ADC), MCU temperature and GPS (added by the examples
-// and below); channel 2 = solar INA226; channel 3 = battery-side INA226.
+// and below); channel 2 = solar INA226; channel 3 = battery-side INA226; channel 4 = AHT10/AHT20
+// air temperature and humidity. Channels are fixed, so they keep their meaning whatever is fitted.
 #ifndef ROCK_TELEM_CH_SOLAR
   #define ROCK_TELEM_CH_SOLAR   2
 #endif
 #ifndef ROCK_TELEM_CH_BATT
   #define ROCK_TELEM_CH_BATT    3
+#endif
+#ifndef ROCK_TELEM_CH_AIR
+  #define ROCK_TELEM_CH_AIR     4
 #endif
 #ifndef ROCK_GPS_TIMEOUT_MS
   #define ROCK_GPS_TIMEOUT_MS   5000   // no valid NMEA sentence for this long = receiver unplugged
@@ -20,6 +25,7 @@
 class RockSensorManager : public EnvironmentSensorManager {
   MicroNMEALocationProvider& _nmea;
   RockPowerMonitor& _power;
+  RockAHT& _aht;
   bool     _uart_on = false;
   bool     _gps_present = false;
   uint32_t _next_presence_check = 0;
@@ -29,8 +35,8 @@ class RockSensorManager : public EnvironmentSensorManager {
 public:
   enum GpsState { GPS_OFF, GPS_ABSENT, GPS_NO_FIX, GPS_FIX };
 
-  RockSensorManager(MicroNMEALocationProvider& nmea, RockPowerMonitor& power)
-    : EnvironmentSensorManager(nmea), _nmea(nmea), _power(power) { }
+  RockSensorManager(MicroNMEALocationProvider& nmea, RockPowerMonitor& power, RockAHT& aht)
+    : EnvironmentSensorManager(nmea), _nmea(nmea), _power(power), _aht(aht) { }
 
   bool begin() override;
   void loop() override;

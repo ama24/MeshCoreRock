@@ -7,6 +7,7 @@ Solar MeshCore node on a ProMicro / SuperMini nRF52840:
 - **Monitoring:** two **INA226** chips, one on the solar input and one on the battery output.
 - **Battery voltage:** a divider on P0.31.
 - **Optional plug-ins:** a **NEO-6M** GPS and a **SSD1306 128x64** OLED. Both can be plugged in and pulled out while the node runs.
+- **Optional sensor:** an **AHT10** or **AHT20** for air temperature and humidity. Units without one run exactly the same.
 
 Builds: `MeshCoreRock_repeater`, `MeshCoreRock_room_server`, `MeshCoreRock_companion_radio_ble`, `MeshCoreRock_companion_radio_usb`, `MeshCoreRock_sensor`.
 
@@ -38,6 +39,7 @@ Builds: `MeshCoreRock_repeater`, `MeshCoreRock_room_server`, `MeshCoreRock_compa
 | I2C SDA / SCL | P1.04 / P0.11 | Keep pull-ups on the main board, so the INA226s still work with the OLED unplugged |
 | INA226 solar | 0x41 | A0 = 3V3, A1 = GND, 0.1 Ω shunt |
 | INA226 battery | 0x40 | A0 = A1 = GND, 0.1 Ω shunt |
+| AHT10 / AHT20 (optional) | 0x38 (0x39 with ADDR high) | 3V3, GND, SDA, SCL on the main I2C bus |
 | GPS | P0.22 ← GPS TX, P0.20 → GPS RX | 9600 baud |
 | Button | P1.00 | Push to GND; internal pull-up |
 | Battery divider | P0.31 (AIN7) | 1 MΩ battery+ → P0.31, 1 MΩ P0.31 → GND, 100 nF P0.31 → GND |
@@ -87,17 +89,25 @@ If the GPS sends nothing, swap `PIN_GPS_RX` and `PIN_GPS_TX` in `platformio.ini`
 | 1 | Battery voltage (ADC), MCU temperature, GPS position (only with a live fix) |
 | 2 | Solar voltage and current (INA226 0x41) |
 | 3 | Battery-side voltage and current (INA226 0x40) |
+| 4 | Air temperature and humidity (AHT10/AHT20, only if fitted) |
 
 - **Current** is sent as a magnitude: the telemetry format has no sign.
 - **Power** is left out because the telemetry format only has 1 W steps. Compute it as V × I.
 - **`ina`** prints both INA226 readings, the ADC battery voltage and the multiplier.
+- **`aht`** prints the last AHT reading and its age, or `not connected`.
+
+**AHT10 / AHT20:**
+- **Detection:** the sensor is found at boot. A sensor connected later is picked up within 10 s, and one that stops answering is dropped after 3 failed reads. Either way the node keeps running normally.
+- **Readings:** taken every 30 s (`-D ROCK_AHT_INTERVAL_MS=...`). Telemetry and the OLED show the last good reading, and nothing once it is more than 90 s old.
+- **Placement:** keep the sensor away from the radio module and the 3.3 V regulator, ideally outside the enclosure in a vented shield. Inside a sealed box it measures the electronics, not the air.
+- **Shared bus:** some AHT10 batches are reported to misbehave on a shared I2C bus. After fitting one, check that `ina` and the OLED still work. The AHT20 does not have this reputation.
 
 ## OLED (hot-plug)
 
 - Plug the panel in at any time.
 - **On plug-in:** within about 2 s it wakes on the status page:
   - battery and solar V/mA
-  - GPS state
+  - GPS state (with an AHT sensor fitted, this line alternates with the air temperature and humidity every 3 s)
   - RX/TX packet counts, last RSSI/SNR
   - uptime and the actual TX drive
 - **Pages:** a click switches between the status page and the radio page.

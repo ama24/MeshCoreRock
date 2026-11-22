@@ -86,7 +86,12 @@ bool RockSensorManager::querySensors(uint8_t requester_permissions, CayenneLPP& 
       telemetry.addVoltage(ROCK_TELEM_CH_BATT, r.volts);
       telemetry.addCurrent(ROCK_TELEM_CH_BATT, r.amps);
     }
-    next_available_channel = ROCK_TELEM_CH_BATT + 1;
+    float t, rh;
+    if (_aht.read(t, rh)) {   // cached: the measurement runs in board.loop(), nothing blocks here
+      telemetry.addTemperature(ROCK_TELEM_CH_AIR, t);
+      telemetry.addRelativeHumidity(ROCK_TELEM_CH_AIR, rh);
+    }
+    next_available_channel = ROCK_TELEM_CH_AIR + 1;
   }
   return true;
 }

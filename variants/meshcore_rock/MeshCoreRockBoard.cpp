@@ -52,6 +52,7 @@ void MeshCoreRockBoard::begin() {
   }
 
   _power.begin();
+  _aht.begin();
   calibrateAdc();
   _last_ms = millis();
 
@@ -150,6 +151,7 @@ void MeshCoreRockBoard::loop() {
   }
 
   _power.loop();
+  _aht.loop();
 
 #ifdef NRF52_POWER_MANAGEMENT
   // Runtime low-voltage protection (MeshCore only checks at boot). The sustained window
@@ -186,6 +188,17 @@ bool MeshCoreRockBoard::handleCommand(const char* command, uint32_t sender_times
       strcpy(bat, "absent");
     }
     sprintf(reply, "sol:%s bat:%s adc:%umV mult:%.4f", sol, bat, (unsigned)getBattMilliVolts(), getAdcMultiplier());
+    return true;
+  }
+  if (strcmp(command, "aht") == 0) {
+    float t, rh;
+    if (!_aht.isPresent()) {
+      strcpy(reply, "aht: not connected");
+    } else if (_aht.read(t, rh)) {
+      sprintf(reply, "aht@0x%02X: %.2fC %.1f%%RH (%lus ago)", _aht.address(), t, rh, (unsigned long)_aht.ageSecs());
+    } else {
+      sprintf(reply, "aht@0x%02X: no reading yet", _aht.address());
+    }
     return true;
   }
   return false;
